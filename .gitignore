@@ -1,6 +1,4 @@
+build/
 __pycache__/
 *.pyc
-build/
-.openai/
-dist/
-.venv/
+*.log

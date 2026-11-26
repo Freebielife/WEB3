@@ -1,0 +1,128 @@
+{
+  "slug": "web3",
+  "name": "Web3 TON Token",
+  "symbol": "WEB3",
+  "master": "EQBtcL4JA-PdPiUkB8utHcqdaftmUSTqdL8Z1EeXePLti_nK",
+  "decimals": 3,
+  "github": {
+    "owner": "Freebielife",
+    "repo": "WEB3"
+  },
+  "pools": [
+    {
+      "address": "EQBTzDJyEgoXm88EkVTciyyZBfQYI-8OfOEDZphfHaQcoY8V",
+      "dex": "dedust",
+      "quote": "TON",
+      "evidence": "https://tonapi.io/v2/accounts/EQBTzDJyEgoXm88EkVTciyyZBfQYI-8OfOEDZphfHaQcoY8V/events?limit=100"
+    },
+    {
+      "address": "EQBeplxseh8R1QHlFwuCHiUnm7Mhp5aAQ7_n7-n5iXlhCThc",
+      "dex": "stonfi",
+      "quote": "TON",
+      "evidence": "https://tonapi.io/v2/accounts/EQBeplxseh8R1QHlFwuCHiUnm7Mhp5aAQ7_n7-n5iXlhCThc/events?limit=100"
+    }
+  ],
+  "primary_pool": "EQBTzDJyEgoXm88EkVTciyyZBfQYI-8OfOEDZphfHaQcoY8V",
+  "links": {
+    "website": "https://web3ton.io",
+    "telegram": "https://t.me/web3tonru",
+    "x": "https://x.com/web3tondns",
+    "staking": "https://jvault.xyz/staking/v2/stake/WEB3"
+  },
+  "services": {
+    "UQD4uGNdB4a3f52mYOZf0x1nCmdd1DAvrLppL0a1cetTYCQx": "Binance",
+    "EQDPfqI17W9lF-3OmAJu92GOn22BoTMdTmW6cY4s0V-ArRRY": "Bybit"
+  },
+  "engine_version": "1.3.0",
+  "discovery": {
+    "checkedAt": 1795718304,
+    "sources": [
+      "https://tonapi.io/v2/jettons/EQBtcL4JA-PdPiUkB8utHcqdaftmUSTqdL8Z1EeXePLti_nK",
+      "https://api.geckoterminal.com/api/v2/networks/ton/tokens/EQBtcL4JA-PdPiUkB8utHcqdaftmUSTqdL8Z1EeXePLti_nK/pools?page=1",
+      "https://api.geckoterminal.com/api/v2/networks/ton/tokens/EQBtcL4JA-PdPiUkB8utHcqdaftmUSTqdL8Z1EeXePLti_nK/pools?page=2"
+    ],
+    "primaryPoolPolicy": "largest indexed USD liquidity among swap-verified supported TON pools"
+  },
+  "project_description": {
+    "text": "По официальному сайту проекта, WEB3 — утилити-токен экосистемы WEB3 TON DNS Club на блокчейне TON внутри Telegram. Проект описывает применение токена в сервисах доменов, подписках сообщества и покупке NFT TON DNS Club.",
+    "origin": "reviewed_sources",
+    "sources": [
+      "https://web3ton.io/",
+      "https://t.me/web3tonru",
+      "https://tonapi.io/v2/jettons/EQBtcL4JA-PdPiUkB8utHcqdaftmUSTqdL8Z1EeXePLti_nK"
+    ],
+    "checked_at": "2026-11-26"
+  },
+  "logo_file": "web/project-logo.webp",
+  "logo_origin": "token_metadata",
+  "logo_source": "https://i.postimg.cc/tgd8ZyZV/logo-web3.png",
+  "flag_source": "TONecoFlags #168 — explicitly selected by user; extracted from TONecoFlags-audit catalogue",
+  "template_repository": "Freebielife/TON-Observatory-Template",
+  "max_html_bytes": 2500000,
+  "ui": {
+    "holders_initial": 10,
+    "holders_expanded": 20
+  },
+  "methodology": {
+    "valuation": "last observed swap in primary_pool times CURRENT total supply; not circulating market cap",
+    "primary_pool": "EQBTzDJyEgoXm88EkVTciyyZBfQYI-8OfOEDZphfHaQcoY8V",
+    "sellers": "sum of successful supported native TON swap sales; service roles excluded",
+    "holders": "balances excluding known services and identified contracts; unclassified accounts may remain until verified",
+    "burns": "accepted burn notifications and zero-address transfers shown as distinct evidence",
+    "usd": "historical TON/USD rate from CoinGecko",
+    "history": "incremental confirmed swaps; missing intervals remain partial"
+  },
+  "flag_file": "web/project-flag.webp",
+  "research": {
+    "checked_at": "2026-11-26",
+    "staking": {
+      "jvault": {
+        "url": "https://jvault.xyz/staking/v2/stake/WEB3",
+        "announcement": "https://t.me/JVault_ru/154",
+        "current_rewards_verified": false,
+        "api": "https://jvault.xyz/api/frontend/staking-v2/pools/WEB3",
+        "pool_address": "EQANRYlp7LlD6lvEcGpDPlvCjEaLW8llGJNeDrf7Mem1rxMJ",
+        "pool_identity_verified": true,
+        "active_reported_by_provider": true,
+        "numeric_totals": "Not displayed: API tvl_jetton differs from the sum of per-period tvl_jetton"
+      },
+      "tonstakers": {
+        "source": "https://web3ton.io/",
+        "status": "mentioned by project; current WEB3 pool not confirmed"
+      }
+    },
+    "additional_links": [
+      {
+        "title": "WEB3 | EN",
+        "url": "https://t.me/web3ton"
+      },
+      {
+        "title": "WEB3 TON DNS Media",
+        "url": "https://t.me/web3tondns"
+      },
+      {
+        "title": "WEB3 Community",
+        "url": "https://t.me/dns_ton"
+      },
+      {
+        "title": "WEB3 Portal",
+        "url": "https://t.me/tondnsclub"
+      }
+    ]
+  },
+  "service_provenance": {},
+  "branding": {
+    "hero": {
+      "origin": "token_metadata",
+      "source": "https://i.postimg.cc/tgd8ZyZV/logo-web3.png",
+      "file": "web/project-logo.webp"
+    },
+    "sectionFlag": {
+      "source": "TONecoFlags #168 — explicitly selected by user; extracted from TONecoFlags-audit catalogue",
+      "catalogueKey": null,
+      "emoji": null,
+      "file": "web/project-flag.webp"
+    },
+    "channel": "https://t.me/web3tonru"
+  }
+}
