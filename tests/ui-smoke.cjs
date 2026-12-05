@@ -18,6 +18,10 @@ const snapshot=JSON.parse(fs.readFileSync(path.join(root,'data/snapshot.json')))
    await page.locator('#views button').first().waitFor();
    for(const lang of ['ru','en']){
     await page.locator('#'+lang).click();
+    assert.equal(await page.locator('.brand .brandMark > *').count(),0,'Header logo must not contain a flag');
+    assert.ok(await page.locator('.heroChain [data-brand="project"] .flagFace').isVisible(),'Project flag remains next to ticker');
+    assert.equal(await page.locator('#marketFacts, .marketFact, .marketFactNote').count(),0,'No extra market cards');
+    assert.ok(await page.locator('#plot svg').isVisible(),'Chart remains visible');
     const details=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,lang:document.documentElement.lang,links:[...document.querySelectorAll('.tradeActions a, .contractActions a[href*=TrenchingApp]')].map(a=>a.href),sizes:[...document.querySelectorAll('.tradeActions a')].map(a=>[a.offsetWidth,a.offsetHeight]),venues:[...document.querySelectorAll('.venue')].map(d=>[d.dataset.venue,d.open]),ranks:document.querySelector('#rank').children.length,supply:document.querySelector('.supplyAmount')?.innerText,brokenAnchors:[...document.querySelectorAll('a[href^="#"]')].filter(a=>!document.getElementById(a.hash.slice(1))).length}));
     assert.equal(details.lang,lang);assert.equal(details.overflow,false);assert.equal(details.brokenAnchors,0);assert.deepEqual(details.sizes[0],details.sizes[1]);assert.equal(details.links.length,3);assert.equal(details.links[1],details.links[2]);assert.ok(details.links[1].endsWith('ref_freebie_'+snapshot.token));assert.deepEqual(details.venues.map(v=>v[0]),['STON.fi','DeDust','TONCO','Moon.cx']);assert.ok(details.supply.includes('WEB3'));
     if(await page.locator('#holdersMore').isVisible()){await page.locator('#holdersMore').click();assert.equal(await page.locator('#holdersMore').getAttribute('aria-expanded'),'true');await page.locator('#holdersMore').click();assert.equal(await page.locator('#holdersMore').getAttribute('aria-expanded'),'false');}
