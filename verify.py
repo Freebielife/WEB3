@@ -2,14 +2,15 @@
 import json
 import re
 import sys
-from scripts.snapshot_codec import decode, encode
+
 from decimal import Decimal
 from pathlib import Path
 from scripts.project_runtime import read_project, DEFAULT_MAX_HTML_BYTES
 from scripts.offline_snapshot import fit_snapshot
+from scripts.snapshot_codec import encode, decode
 
 from assets import MASTER
-from trades import POOLS
+from trades import POOLS, QUOTES
 
 root = Path(__file__).resolve().parent
 snapshot = json.loads((root / "data/snapshot.json").read_text())
@@ -27,7 +28,8 @@ for key, kinds in (("trades", {"buy", "sell"}), ("burns", {"burn"})):
         assert re.fullmatch(r"[a-f0-9]{64}", row["tx"]) and row["tx"] not in seen
         assert re.fullmatch(r"-?\d+:[a-f0-9]{64}", row["wallet"])
         if key == "trades":
-            assert Decimal(row["ton"]) > 0
+            assert Decimal(row.get("quoteAmount", row.get("ton"))) > 0
+            assert row.get('quote', 'TON') == QUOTES.get(row['pool'], 'TON')
             assert row["pool"] in POOLS and row["dex"] == POOLS[row["pool"]][1]
         seen.add(row["tx"])
 if "holders" in snapshot:
