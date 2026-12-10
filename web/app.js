@@ -86,7 +86,7 @@ const texts = {
     "buyers": "покупатели",
     "sellersLabel": "продавцы",
     "volumeUnit": "Объём",
-    "burnedTotal": "Сожжено",
+    "burnedTotal": "Сожжено за 24 ч",
     "events": "Операций",
     "openTx": "На gram.org",
     "allHolders": "Всего адресов",
@@ -196,7 +196,7 @@ const texts = {
     "buyers": "buyers",
     "sellersLabel": "sellers",
     "volumeUnit": "Volume",
-    "burnedTotal": "Burned",
+    "burnedTotal": "Burned in 24h",
     "events": "Transactions",
     "openTx": "View on gram.org",
     "allHolders": "Total addresses",
@@ -392,7 +392,8 @@ function walletIdentity(raw,name,kind,{activity=false, holder=false, verifiedDom
 }
 function burnRows(){
   const rows=new Map();
-  for(const r of [...(snapshot.zeroBurns?.rows||[]),...(snapshot.burns?.rows||[])])rows.set(r.tx,r);
+  for(const r of snapshot.zeroBurns?.rows||[])rows.set(r.tx.toLowerCase(),r);
+  for(const r of snapshot.burns?.rows||[])rows.set(r.tx.toLowerCase(),r);
   return [...rows.values()];
 }
 function tokenUnits(value){
@@ -699,7 +700,8 @@ function trendMark(kind){
  return mini;
 }
 function stats(){
- const trades=snapshot.trades,burns=snapshot.burns&&snapshot.zeroBurns?{...snapshot.burns,asOf:Math.min(snapshot.burns.asOf,snapshot.zeroBurns.asOf),rows:burnRows()}:snapshot.burns;
+ const trades=snapshot.trades, contract=snapshot.burns, zero=snapshot.zeroBurns;
+ const burns=contract&&zero?{asOf:Math.min(contract.asOf,zero.asOf),since:Math.max(contract.since,zero.since??Infinity),rows:burnRows()}:null;
  const within=s=>(s?.rows||[]).filter(r=>r.time>s.asOf-day&&r.time<=s.asOf);
  const rows=within(trades), buys=rows.filter(r=>r.kind==="buy"), sells=rows.filter(r=>r.kind==="sell");
  const sum=(items,key)=>items.reduce((v,r)=>v+Number(r[key]),0);
@@ -1120,6 +1122,59 @@ function renderSupply(){
  }
  grid.replaceChildren(...cards);
 }
+function renderBurnSummary(){
+ const ru=lang==="ru", zero=snapshot.zeroBurns, contract=snapshot.burns;
+ const complete=source=>source?.since===1&&source.asOf>0;
+ let zeroUnits=0n, contractUnits=0n;
+ for(const row of burnRows()){
+   if(row.method==="zero")zeroUnits+=tokenUnits(row.tokenAmount);
+   else contractUnits+=tokenUnits(row.tokenAmount);
+ }
+ const trade=marketCapSeries(snapshot,day,1,"USD").latest;
+ const rates=snapshot.rates?.rows||[];
+ let rate;
+ for(let i=rates.length-1;trade&&i>=0;i--){if(rates[i][0]<=trade.time){rate=rates[i];break;}}
+ const price=trade&&Date.now()/1000-trade.time<=2*day
+   ? Number(trade.quoteAmount??trade.ton)/Number(trade.tokenAmount)*(trade.quote==="USDT"?1:rate&&trade.time-rate[0]<=2*day?rate[1]:NaN)
+   : NaN;
+ const hasQuote=Number.isFinite(price)&&price>0;
+ const rows=[
+   [ru?"Отправлено на нулевой кошелёк":"Sent to the zero wallet",zeroUnits,complete(zero)],
+   [ru?"Сожжено через контракт":"Burned via the contract",contractUnits,complete(contract)],
+   [ru?"Итого сожжено":"Total burned",zeroUnits+contractUnits,complete(zero)&&complete(contract)]
+ ];
+ $("burnSummaryTitle").textContent=ru?"Сожжено":"Burned";
+ $("burnQuoteStatus").textContent=hasQuote?"":ru?"Оценка в USD недоступна":"USD valuation unavailable";
+ $("burnQuoteStatus").hidden=hasQuote;
+ $("burnAmounts").replaceChildren(...rows.map(([label,units,full],i)=>{
+   const line=el("div",undefined,i===2?"burnTotal":undefined);
+   const known=full||units>0n;
+   const amount=(units/1000n).toLocaleString(lang)+((units%1000n)>0n?(ru?",":".")+String(units%1000n).padStart(3,"0").replace(/0+$/,""):"");
+   const value=el("dd");
+   if(known&&!full)value.append(el("small",ru?"Подтверждено не менее":"Confirmed at least"));
+   value.append(el("strong",known?amount+" WEB3":ru?"Нет данных":"No data"));
+   if(known&&hasQuote)value.append(el("small","≈ "+format(Number(units)/1000*price,2)+" USD"));
+   line.append(el("dt",label),value);
+   return line;
+ }));
+ const evidence=$("burnEvidence");
+ evidence.querySelector("summary").textContent=ru?"Покрытие и источники":"Coverage and sources";
+ const details=[];
+ for(const [[label],source,key,href] of [[rows[0],zero,"zeroBurns","https://tonviewer.com/0:"+"0".repeat(64)],[rows[1],contract,"burns","https://tonviewer.com/"+MASTER]]){
+   const coverage=complete(source)?(ru?"Вся история":"Full history"):source?.since?stamp(source.since)+" – "+stamp(source.asOf):(ru?"Начало покрытия неизвестно":"Coverage start unknown");
+   const status=(snapshot.errors||[]).includes(key)?(ru?" · Последняя успешная проверка":" · Last successful check"):(ru?" · Проверено":" · Checked");
+   const item=el("p");item.append(link(href,label),document.createTextNode(" · "+coverage+(source?.asOf?status+" "+stamp(source.asOf):"")));
+   details.push(item);
+ }
+ if(hasQuote){
+   const dex=trade.dex||"DEX";
+   const quote=el("p",(ru?"Котировка: ":"Price: ")+price.toLocaleString(lang,{maximumSignificantDigits:6})+" USD · "+dex+" · "+stamp(trade.time)+" · ");
+   quote.append(link("https://gram.org/tx/"+encodeURIComponent(trade.tx),ru?"Сделка":"Trade"));
+   if(trade.quote!=="USDT")quote.append(document.createTextNode(" · TON/USD CoinGecko · "+stamp(rate[0])));
+   details.push(quote);
+ }
+ evidence.querySelector("div").replaceChildren(...details);
+}
 function renderChartControls(){
  $("currency").setAttribute("aria-label",lang==="ru"?"Валюта капитализации":"Market cap currency");
  $("periods").setAttribute("aria-label",lang==="ru"?"Период графика":"Chart period");
@@ -1133,7 +1188,7 @@ function renderChartControls(){
 function render(){
  for(const node of document.querySelectorAll('[data-t="navMarket"],[data-t="price"],[data-t="wallets"],[data-t="summary"],[data-t="activity"],[data-t="navLiquidity"],[data-t="links"],[data-t="supplyTitle"],[data-t="navSupply"],#badgeFilterToggle,#copy,#syncStatus,#refreshData,#pools-title,.tradeActions [data-t="projectChannel"]'))node.classList.add("withOldIcon");
  document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(n=>n.textContent=t(n.dataset.t));for(const l of ["ru","en"]){$(l).classList.toggle("on",l===lang);$(l).setAttribute("aria-pressed",l===lang);$(l).onclick=()=>{lang=l;try{localStorage.setItem("observatory-web3-6d70be0903e3-lang",l)}catch{}render()}}
- renderChartControls();$("badgeFilterSearch").placeholder=t("filterSearchPlaceholder");$("copy").textContent=t("copy");$("contract").href="https://gram.org/jetton/"+MASTER;$("contractAddress").textContent=MASTER;updateBurnTotals();chart();stats();list();ranks();renderLookup();renderSupply();renderPools();decorateBrandLinks();renderSyncStatus()}
+ renderChartControls();$("badgeFilterSearch").placeholder=t("filterSearchPlaceholder");$("copy").textContent=t("copy");$("contract").href="https://gram.org/jetton/"+MASTER;$("contractAddress").textContent=MASTER;updateBurnTotals();chart();stats();list();ranks();renderLookup();renderSupply();renderBurnSummary();renderPools();decorateBrandLinks();renderSyncStatus()}
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(MASTER);$("copy").textContent=t("copied")}catch{window.prompt(t("copy"),MASTER)}};
 $("walletSearchForm").onsubmit=findWallet;
 $("largeTrades").onchange=$("minTradeSize").oninput=()=>{expanded=false;list()};
@@ -1186,6 +1241,7 @@ const refresh=createSnapshotLoader({
     list();ranks();renderLookup();
   }
   if(any("vesting","staking","holders","trades","rates","methodology","errors"))renderSupply();
+  if(any("burns","zeroBurns","trades","rates","methodology","errors"))renderBurnSummary();
   if(any("pools")){renderPools();decorateBrandLinks();}
 
  },

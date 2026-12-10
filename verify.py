@@ -9,24 +9,30 @@ from scripts.project_runtime import read_project, DEFAULT_MAX_HTML_BYTES
 from scripts.offline_snapshot import fit_snapshot
 from scripts.snapshot_codec import encode, decode
 
-from assets import MASTER
+from assets import DECIMALS, MASTER
 from trades import POOLS, QUOTES
 
 root = Path(__file__).resolve().parent
 snapshot = json.loads((root / "data/snapshot.json").read_text())
 assert snapshot["token"] == MASTER
 assert snapshot["schema"] == 1 and snapshot.get("updated", 0) > 0
-for key, kinds in (("trades", {"buy", "sell"}), ("burns", {"burn"})):
+for key, kinds in (("trades", {"buy", "sell"}), ("burns", {"burn"}), ("zeroBurns", {"burn"})):
     if key not in snapshot:
         assert key in snapshot["errors"]
         continue
     section = snapshot[key]
-    assert 0 < section["since"] <= section["asOf"]
+    assert section["asOf"] > 0
+    if key != "zeroBurns" or "since" in section:
+        assert 0 < section["since"] <= section["asOf"]
     seen = set()
     for row in section["rows"]:
         assert row["kind"] in kinds and Decimal(row["tokenAmount"]) > 0
         assert re.fullmatch(r"[a-f0-9]{64}", row["tx"]) and row["tx"] not in seen
         assert re.fullmatch(r"-?\d+:[a-f0-9]{64}", row["wallet"])
+        if key != "trades":
+            assert re.fullmatch(rf"\d+(?:\.\d{{1,{DECIMALS}}})?", row["tokenAmount"])
+        if key == "zeroBurns":
+            assert row["method"] == "zero"
         if key == "trades":
             assert Decimal(row.get("quoteAmount", row.get("ton"))) > 0
             assert row.get('quote', 'TON') == QUOTES.get(row['pool'], 'TON')

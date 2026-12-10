@@ -88,7 +88,7 @@ def refresh() -> dict:
         errors.discard("serviceRegistry")
     save(snap)
     def collect_burns(previous):
-        since = max(1, int(previous.get("asOf", now - 7 * 86400)) - 3600)
+        since = max(1, int(previous["asOf"]) - 3600) if previous.get("since") == 1 else 1
         rows, covered = assets.burns(previous.get("rows", []), since)
         return {"asOf": now, "since": min(int(previous.get("since", covered)), covered),
                 "rows": rows}
