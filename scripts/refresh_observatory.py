@@ -91,7 +91,7 @@ def refresh() -> dict:
         since = max(1, int(previous["asOf"]) - 3600) if previous.get("since") == 1 else 1
         rows, covered = assets.burns(previous.get("rows", []), since)
         return {"asOf": now, "since": min(int(previous.get("since", covered)), covered),
-                "rows": rows}
+                "sources": ["TonAPI master transactions"], "rows": rows}
 
     stage("burns", collect_burns, interval=1800)
     stage("zeroBurns", lambda previous: observatory.zero_burns(previous, now),

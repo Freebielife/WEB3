@@ -225,6 +225,8 @@ const texts = {
 let feedKind="all";
 texts.ru.projectChannel="Канал проекта";texts.en.projectChannel="Project channel";
 texts.ru.buildLabel="Сборка";texts.en.buildLabel="Build";
+texts.ru.navBurned="Сожжено";
+texts.en.navBurned="Burned";
 const $=id=>document.getElementById(id);
 function decodeEmbeddedSnapshot(text){
  const obj=JSON.parse(text);
@@ -1139,41 +1141,35 @@ function renderBurnSummary(){
    : NaN;
  const hasQuote=Number.isFinite(price)&&price>0;
  const rows=[
-   [ru?"Отправлено на нулевой кошелёк":"Sent to the zero wallet",zeroUnits,complete(zero)],
-   [ru?"Сожжено через контракт":"Burned via the contract",contractUnits,complete(contract)],
-   [ru?"Итого сожжено":"Total burned",zeroUnits+contractUnits,complete(zero)&&complete(contract)]
+   [ru?"Отправлено на нулевой кошелёк":"Sent to the zero wallet",zeroUnits,complete(zero),"burnSentIcon"],
+   [ru?"Сожжено через контракт":"Burned via the contract",contractUnits,complete(contract),"burnContractIcon"],
+   [ru?"Итого сожжено":"Total burned",zeroUnits+contractUnits,complete(zero)&&complete(contract),"burnTotalIcon"]
  ];
- $("burnSummaryTitle").textContent=ru?"Сожжено":"Burned";
  $("burnQuoteStatus").textContent=hasQuote?"":ru?"Оценка в USD недоступна":"USD valuation unavailable";
  $("burnQuoteStatus").hidden=hasQuote;
- $("burnAmounts").replaceChildren(...rows.map(([label,units,full],i)=>{
+ $("burnAmounts").replaceChildren(...rows.map(([label,units,full,iconClass],i)=>{
    const line=el("div",undefined,i===2?"burnTotal":undefined);
    const known=full||units>0n;
    const amount=(units/1000n).toLocaleString(lang)+((units%1000n)>0n?(ru?",":".")+String(units%1000n).padStart(3,"0").replace(/0+$/,""):"");
    const value=el("dd");
    if(known&&!full)value.append(el("small",ru?"Подтверждено не менее":"Confirmed at least"));
-   value.append(el("strong",known?amount+" WEB3":ru?"Нет данных":"No data"));
+   if(known){
+     const quantity=el("strong",amount+" ","burnQuantity");
+     const ticker=el("span",undefined,"burnTicker");
+     ticker.append(brandMarkNode("project"),document.createTextNode("WEB3"));
+     quantity.append(ticker);
+     value.append(quantity);
+   }else{
+     value.append(el("strong",ru?"Нет данных":"No data"));
+   }
    if(known&&hasQuote)value.append(el("small","≈ "+format(Number(units)/1000*price,2)+" USD"));
-   line.append(el("dt",label),value);
+   const term=el("dt");
+   const icon=el("span",undefined,"oldIcon "+iconClass);
+   icon.setAttribute("aria-hidden","true");
+   term.append(icon,el("span",label));
+   line.append(term,value);
    return line;
  }));
- const evidence=$("burnEvidence");
- evidence.querySelector("summary").textContent=ru?"Покрытие и источники":"Coverage and sources";
- const details=[];
- for(const [[label],source,key,href] of [[rows[0],zero,"zeroBurns","https://tonviewer.com/0:"+"0".repeat(64)],[rows[1],contract,"burns","https://tonviewer.com/"+MASTER]]){
-   const coverage=complete(source)?(ru?"Вся история":"Full history"):source?.since?stamp(source.since)+" – "+stamp(source.asOf):(ru?"Начало покрытия неизвестно":"Coverage start unknown");
-   const status=(snapshot.errors||[]).includes(key)?(ru?" · Последняя успешная проверка":" · Last successful check"):(ru?" · Проверено":" · Checked");
-   const item=el("p");item.append(link(href,label),document.createTextNode(" · "+coverage+(source?.asOf?status+" "+stamp(source.asOf):"")));
-   details.push(item);
- }
- if(hasQuote){
-   const dex=trade.dex||"DEX";
-   const quote=el("p",(ru?"Котировка: ":"Price: ")+price.toLocaleString(lang,{maximumSignificantDigits:6})+" USD · "+dex+" · "+stamp(trade.time)+" · ");
-   quote.append(link("https://gram.org/tx/"+encodeURIComponent(trade.tx),ru?"Сделка":"Trade"));
-   if(trade.quote!=="USDT")quote.append(document.createTextNode(" · TON/USD CoinGecko · "+stamp(rate[0])));
-   details.push(quote);
- }
- evidence.querySelector("div").replaceChildren(...details);
 }
 function renderChartControls(){
  $("currency").setAttribute("aria-label",lang==="ru"?"Валюта капитализации":"Market cap currency");
